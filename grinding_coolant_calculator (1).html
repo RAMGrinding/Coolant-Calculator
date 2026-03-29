@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OD Grinding Coolant Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f1117;
+    --surface:  #181c27;
+    --card:     #1e2335;
+    --border:   #2a3050;
+    --accent:   #00d4ff;
+    --accent2:  #00ffb3;
+    --warn:     #ffb347;
+    --danger:   #ff5f5f;
+    --text:     #e8edf5;
+    --muted:    #6b7a99;
+    --label:    #8c9cc0;
+    --mono:     'IBM Plex Mono', monospace;
+    --sans:     'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .page { max-width: 680px; margin: 0 auto; }
+
+  header {
+    border-left: 3px solid var(--accent);
+    padding-left: 1.2rem;
+    margin-bottom: 2.5rem;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  header p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 300;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 2rem 0 0.9rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field { display: flex; align-items: center; gap: 12px; margin-bottom: 0.85rem; }
+  .field label {
+    font-size: 0.82rem;
+    color: var(--label);
+    min-width: 175px;
+    font-weight: 400;
+  }
+  input[type=number], select {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    padding: 7px 10px;
+    border-radius: 4px;
+    width: 120px;
+    outline: none;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number]:focus, select:focus { border-color: var(--accent); }
+  select { width: auto; min-width: 200px; cursor: pointer; }
+  .unit { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 10px;
+    margin-top: 0.5rem;
+  }
+  .results-grid.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+  }
+  .result-card.blue  { border-color: #1a4a6b; background: #0d2236; }
+  .result-card.green { border-color: #0d4a35; background: #071f17; }
+
+  .result-card .rl { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); letter-spacing: 0.03em; }
+  .result-card.blue  .rl { color: #4d9ec9; }
+  .result-card.green .rl { color: #3dbf8a; }
+
+  .result-card .rv {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .result-card.blue  .rv { color: var(--accent); }
+  .result-card.green .rv { color: var(--accent2); }
+
+  .result-card .ru { font-size: 0.7rem; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .result-card.blue  .ru { color: #4d9ec9; }
+  .result-card.green .ru { color: #3dbf8a; }
+
+  .status-bar {
+    font-size: 0.8rem;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-top: 1rem;
+    font-family: var(--mono);
+    display: none;
+    border-left: 3px solid;
+  }
+  .status-bar.good   { background: #071f17; color: var(--accent2); border-color: var(--accent2); }
+  .status-bar.warn   { background: #1f1507; color: var(--warn);    border-color: var(--warn); }
+  .status-bar.danger { background: #1f0707; color: var(--danger);  border-color: var(--danger); }
+
+  footer {
+    margin-top: 2.5rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.7;
+    font-family: var(--mono);
+  }
+
+  @media (max-width: 500px) {
+    .results-grid, .results-grid.three { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .field { flex-wrap: wrap; }
+    .field label { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>OD Grinding Coolant Calculator</h1>
+    <p>Calculate coolant nozzle exit velocity and supply pressure matched to wheel surface speed</p>
+  </header>
+
+  <div class="section-label">Grinding Wheel</div>
+
+  <div class="field">
+    <label>Wheel OD</label>
+    <input type="number" id="wheelOD" min="1" max="36" step="0.5" value="12" oninput="calc()">
+    <span class="unit">in</span>
+  </div>
+  <div class="field">
+    <label>Spindle RPM</label>
+    <input type="number" id="rpm" min="1" max="20000" step="1" value="1750" oninput="calc()">
+    <span class="unit">rpm</span>
+  </div>
+
+  <div class="section-label">Wheel Surface Speed</div>
+  <div class="results-grid">
+    <div class="result-card blue">
+      <div class="rl">Surface speed</div>
+      <div class="rv" id="sfpm">—</div>
+      <div class="ru">ft / min (SFPM)</div>
+    </div>
+    <div class="result-card blue">
+      <div class="rl">Surface speed</div>
+      <div class="rv" id="msWheel">—</div>
+      <div class="ru">m / s</div>
+    </div>
+  </div>
+
+  <div class="section-label">Coolant Velocity Target</div>
+
+  <div class="field">
+    <label>% of wheel speed</label>
+    <input type="number" id="pct" min="1" max="200" step="1" value="100" oninput="calc()">
+    <span class="unit">%</span>
+  </div>
+
+  <div class="results-grid">
+    <div class="result-card green">
+      <div class="rl">Target coolant velocity</div>
+      <div class="rv" id="coolFpm">—</div>
+      <div class="ru">ft / min</div>
+    </div>
+    <div class="result-card green">
+      <div class="rl">Target coolant velocity</div>
+      <div class="rv" id="coolMs">—</div>
+      <div class="ru">m / s</div>
+    </div>
+  </div>
+
+  <div class="section-label">Nozzle Configuration</div>
+
+  <div class="field">
+    <label>Nozzle ID</label>
+    <input type="number" id="nozzleID" min="0.01" max="4" step="0.01" value="0.25" oninput="calc()">
+    <span class="unit">in</span>
+  </div>
+  <div class="field">
+    <label>Number of nozzles</label>
+    <input type="number" id="nozzles" min="1" max="100" step="1" value="1" oninput="calc()">
+    <span class="unit">nozzles</span>
+  </div>
+  <div class="field">
+    <label>Coolant type</label>
+    <select id="fluid" onchange="calc()">
+      <option value="1000">Water-based synthetic</option>
+      <option value="1060">50/50 Water-Glycol</option>
+      <option value="870">Mineral / straight oil</option>
+    </select>
+  </div>
+
+  <div class="section-label">Required Supply Pressure &amp; Flow</div>
+  <div class="results-grid" style="margin-bottom:10px;">
+    <div class="result-card">
+      <div class="rl">Nozzle pressure needed</div>
+      <div class="rv" id="psiOut">—</div>
+      <div class="ru">psi</div>
+    </div>
+    <div class="result-card">
+      <div class="rl">Nozzle pressure needed</div>
+      <div class="rv" id="barOut">—</div>
+      <div class="ru">bar</div>
+    </div>
+  </div>
+  <div class="results-grid three">
+    <div class="result-card">
+      <div class="rl">Flow per nozzle</div>
+      <div class="rv" id="gpmEach">—</div>
+      <div class="ru">gal / min</div>
+    </div>
+    <div class="result-card">
+      <div class="rl">Total flow — all nozzles</div>
+      <div class="rv" id="gpmTotal">—</div>
+      <div class="ru">gal / min</div>
+    </div>
+    <div class="result-card">
+      <div class="rl">Total flow — all nozzles</div>
+      <div class="rv" id="lpmTotal">—</div>
+      <div class="ru">L / min</div>
+    </div>
+  </div>
+
+  <div id="statusBox" class="status-bar"></div>
+
+  <footer>
+    Wheel SFPM = π × OD(ft) × RPM &nbsp;|&nbsp; Coolant target = SFPM × (% ÷ 100) &nbsp;|&nbsp; PSI from Bernoulli: P = ½ρv²
+    &nbsp;|&nbsp; Flow = velocity × nozzle area &nbsp;|&nbsp; Aim nozzle tangentially ~20° above wheel centerline
+    &nbsp;|&nbsp; Add 10–20% PSI margin for line losses
+  </footer>
+
+</div>
+<script>
+function calc() {
+  const odIn  = parseFloat(document.getElementById('wheelOD').value)  || 0;
+  const rpm   = parseFloat(document.getElementById('rpm').value)       || 0;
+  const pct   = parseFloat(document.getElementById('pct').value)       || 0;
+  const nozID = parseFloat(document.getElementById('nozzleID').value)  || 0;
+  const nozN  = parseInt(document.getElementById('nozzles').value)     || 1;
+  const rho   = parseFloat(document.getElementById('fluid').value);
+
+  if (odIn <= 0 || rpm <= 0 || nozID <= 0 || pct <= 0) return;
+
+  const sfpm    = Math.PI * (odIn / 12) * rpm;
+  const msWheel = sfpm * 0.00508;
+  const coolFpm = sfpm * (pct / 100);
+  const coolMs  = coolFpm * 0.00508;
+
+  const psiNeeded  = (0.5 * rho * coolMs * coolMs) / 6894.76;
+  const barNeeded  = psiNeeded * 0.0689476;
+
+  const nozAreaIn2 = Math.PI * Math.pow(nozID / 2, 2);
+  const nozAreaM2  = nozAreaIn2 * 0.00064516;
+  const flowM3s    = coolMs * nozAreaM2;
+  const gpmEach    = flowM3s * 15850.3;
+  const gpmTotal   = gpmEach * nozN;
+  const lpmTotal   = flowM3s * 60000 * nozN;
+
+  document.getElementById('sfpm').textContent     = sfpm.toFixed(0);
+  document.getElementById('msWheel').textContent  = msWheel.toFixed(2);
+  document.getElementById('coolFpm').textContent  = coolFpm.toFixed(0);
+  document.getElementById('coolMs').textContent   = coolMs.toFixed(2);
+  document.getElementById('psiOut').textContent   = psiNeeded.toFixed(1);
+  document.getElementById('barOut').textContent   = barNeeded.toFixed(2);
+  document.getElementById('gpmEach').textContent  = gpmEach.toFixed(3);
+  document.getElementById('gpmTotal').textContent = gpmTotal.toFixed(3);
+  document.getElementById('lpmTotal').textContent = lpmTotal.toFixed(2);
+
+  const box = document.getElementById('statusBox');
+  box.style.display = 'block';
+  if (pct < 60) {
+    box.className = 'status-bar danger';
+    box.textContent = '⚠ Coolant velocity below 60% of wheel speed — risk of blowback and poor penetration into the grind zone.';
+  } else if (pct > 100) {
+    box.className = 'status-bar warn';
+    box.textContent = '! Coolant velocity exceeds wheel speed — can disrupt coolant adherence. Stay at or below 100% for best results.';
+  } else {
+    box.className = 'status-bar good';
+    box.textContent = '✓ Coolant velocity is in the optimal 60–100% range. Good penetration and thermal control expected.';
+  }
+}
+calc();
+</script>
+</body>
+</html>
